@@ -707,7 +707,11 @@
 
             // Drag and drop reordering — updates priority based on new row order
             var el = document.querySelector('.tm-sortable-list');
-            var sortable = Sortable.create(el, {
+            if (!el) {
+                return;
+            }
+
+            Sortable.create(el, {
                 animation: 150,
                 handle: '.tm-drag-handle',
                 ghostClass: 'tm-sortable-ghost',

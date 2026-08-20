@@ -18,6 +18,16 @@ class Task extends Model
         'project', 'name', 'priority', 'is_completed'
     ];
 
+    protected $casts = [
+        'is_completed' => 'boolean',
+        'priority' => 'integer',
+    ];
+
+    public function projectRelation()
+    {
+        return $this->belongsTo(Project::class, 'project');
+    }
+
     /**
      * Get all tasks.
      *
@@ -55,11 +65,11 @@ class Task extends Model
             ->select('tasks.*', 'projects.name as project_name', 'projects.color as project_color')
             ->whereNull('tasks.deleted_at');
 
-        if (isset($filters['project'])) {
+        if (!empty($filters['project'])) {
             $query->where('tasks.project', $filters['project']);
         }
 
-        if (isset($filters['is_completed'])) {
+        if (($filters['is_completed'] ?? null) !== null) {
             $query->where('tasks.is_completed', $filters['is_completed']);
         }
 

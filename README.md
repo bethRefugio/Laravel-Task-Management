@@ -1,99 +1,92 @@
-# Laravel Task Management System
+# Laravel Task Management
 
-In this repo I developed a Task Management System with Laravel 11. You can control or contribute to the use of Model, Ajax, Controller.
-## Demo Video
-[![LARAVEL_11_TASK_MANAGEMENT_SYSTEM](https://img.youtube.com/vi/_pf5jAt-eiw/0.jpg)](https://www.youtube.com/watch?v=_pf5jAt-eiw)
+A small Laravel 11 task manager with MySQL persistence, project assignment, filtering, CRUD actions, completion status, and browser drag-and-drop prioritization.
 
-## Screenshots
+## Requirements
 
-Laravel 11 Task Management System Screenshot
-![Laravel_Task_Management_System](screenshots/ss_1.png)
+- PHP 8.3 or newer with the `pdo_mysql` extension
+- Composer 2
+- MySQL 8 or MariaDB 10.6+
+- Node.js 20+ and npm (only needed when rebuilding frontend assets)
 
-Laravel 11 Task Management System Screenshot 2
-![Laravel_Task_Management_System](screenshots/ss_2.png)
+## Local Setup
 
+1. Clone the repository and enter the project directory.
+2. Install PHP dependencies:
+
+   ```bash
+   composer install
+   ```
+
+3. Create the environment file and application key:
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+   On Windows PowerShell, use `Copy-Item .env.example .env`.
+
+4. Create a MySQL database, then update `.env`:
+
+   ```dotenv
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=task_management
+   DB_USERNAME=root
+   DB_PASSWORD=your-password
+   ```
+
+5. Run migrations and optional seed data:
+
+   ```bash
+   php artisan migrate --seed
+   ```
+
+6. Start the application:
+
+   ```bash
+   php artisan serve
+   ```
+
+   Open `http://127.0.0.1:8000`.
 
 ## Features
-- Create Project
-- Edit Project
-- Delete Project
-- Create Task
-- Edit Task
-- Delete Task
-- Sorting with Drag and Drop System
-- Status Update
-- Filter by Status
 
+- Create, edit, and delete tasks.
+- Assign tasks to projects from a dropdown.
+- Filter the task list by project and completion status.
+- Drag tasks to reorder them; priorities are persisted as `1, 2, 3...` within the selected project.
+- Toggle completion status without reloading the page.
+- Create, edit, and delete projects. Deleting a project also soft-deletes its tasks.
 
-## Table of Contents
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [Supporting](#supporting)
-- [License](#license)
+## Production Deployment
 
-## Prerequisites
-Before you begin, ensure you have met the following requirements:
-- PHP >= 8.2 
-- MySQL
-- Composer installed globally
+1. Configure a production `.env` with `APP_ENV=production`, `APP_DEBUG=false`, a generated `APP_KEY`, and production MySQL credentials.
+2. Install optimized dependencies and build assets if needed:
 
-## Installation
-To install and set up the project locally, follow these steps:
-
-1. Clone the repository:
    ```bash
-   git clone https://github.com/mrcandev/Laravel-Task-Management-Example.git
+   composer install --no-dev --optimize-autoloader
+   npm ci
+   npm run build
+   ```
 
-2. Navigate to the project directory:
-    ```bash
-    cd project_folder
+3. Run the database migration:
 
-3. Install PHP dependencies:
-    ```bash
-    composer install
+   ```bash
+   php artisan migrate --force
+   php artisan optimize
+   ```
 
-4. Set up your environment variables:
-    ```bash
-    cp .env.example .env
-    php artisan key:generate
+4. Point the web server document root at the `public/` directory. Ensure `storage/` and `bootstrap/cache/` are writable by the web-server user.
+5. Configure the server to route requests through `public/index.php`. For queue or scheduled work, configure the appropriate Laravel worker and scheduler for the hosting environment.
 
-5. Run migrations (optional):
-    ```bash
-    php artisan migrate
+## Testing
 
+Run the test suite with:
 
-## Usage
-To install and set up the project locally, follow these steps:
-1. To run the application, use the following command:
-    ```bash
-    php artisan serve
+```bash
+php artisan test
+```
 
-Visit http://localhost:8000 in your web browser to view the application.
-
-
-## Contributing
-Contributions are welcome! Here's how you can contribute to this project:
-
-1. Fork the repository.
-2. Create a new branch (git checkout -b feature/your-feature-name).
-3. Commit your changes (git commit -am 'Add some feature').
-4. Push to the branch (git push origin feature/your-feature-name).
-5. Create a new Pull Request.
-
-## Copyrights
-I would like to point out that I used the free Argon open source template for design. You can click on the link for other details and premium version.
-
-Link: https://www.creative-tim.com/product/argon-dashboard
-
-
-## Supporting
-If you find this project useful and would like to support its development, you can:
-- **Star the repository**: If you find this project helpful or interesting, please give it a star.
-- **Fork and contribute**: Contributions are welcome! Feel free to fork this project and submit pull requests.
-- **Donate**: If you'd like to make a monetary donation to support the developer, you can use the sponsor button on GitHub or visit the developer's profile for more options.
-
-## License
-This project is licensed under the [MIT license](https://opensource.org/licenses/MIT).
-.

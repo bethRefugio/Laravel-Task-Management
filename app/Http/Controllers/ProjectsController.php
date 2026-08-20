@@ -4,26 +4,20 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Project;
+use App\Models\Task;
+use Illuminate\Support\Facades\DB;
 
 class ProjectsController extends Controller
 {
 
     public function insert(Request $request)
     {
-        // Validate the incoming request data
         $validatedData = $request->validate([
-            'name' => 'required|string',
-            'color' => 'required|string|max:50',
+            'name' => 'required|string|max:255',
+            'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
-        // Create a new project
-        $time = time();
-        $project = Project::createProject([
-            'name' => $request->name,
-            'color' => $request->color,
-            'created_at' => $time,
-            'updated_at' => $time
-        ]);
+        Project::createProject($validatedData);
 
         // Redirect to the home index page after creating a new project
         return redirect()->route('home.index');
@@ -32,7 +26,6 @@ class ProjectsController extends Controller
 
     public function update(Request $request, $id)
     {
-        // Find the relevant project instance
         $project = Project::find($id);
 
         if (!$project) {
@@ -40,18 +33,12 @@ class ProjectsController extends Controller
             abort(404, 'Project not found.');
         }
 
-        // Validate the incoming request data
         $validatedData = $request->validate([
-            'name' => 'required|string',
-            'color' => 'required|string|max:50',
+            'name' => 'required|string|max:255',
+            'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
-        // Update the project properties
-        $project->updateProject([
-            'name' => $request->name,
-            'color' => $request->color,
-            'updated_at' => time()
-        ]);
+        $project->updateProject($validatedData);
 
         // Redirect or show a message indicating successful update
         return redirect()->route('home.index');
@@ -60,7 +47,6 @@ class ProjectsController extends Controller
 
     public function delete($id)
     {
-        // Find the relevant project instance
         $project = Project::find($id);
 
         if (!$project) {
@@ -68,10 +54,10 @@ class ProjectsController extends Controller
             abort(404, 'Project not found.');
         }
 
-        // Soft delete the project
-        $project->delete();
-
-        // In this part, all tasks dependent on the project should also be soft-deleted.
+        DB::transaction(function () use ($project): void {
+            Task::where('project', $project->id)->delete();
+            $project->delete();
+        });
 
         // Redirect or show a message indicating successful deletion
         return redirect()->route('home.index');

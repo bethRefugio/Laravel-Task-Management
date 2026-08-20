@@ -5,27 +5,22 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Task;
 use App\Models\Project;
+use Illuminate\Support\Facades\DB;
 
 class TasksController extends Controller
 {
 
     public function insert(Request $request)
     {
-        // Validate the incoming request data
         $validatedData = $request->validate([
             'project' => 'required|exists:projects,id',
-            'name' => 'required|string',
+            'name' => 'required|string|max:255',
         ]);
 
-        // Create a new task
-        $time = time();
-        $task = Task::createTask([
-            'project' => $request->project,
-            'name' => $request->name,
-            'priority' => 0,
-            'is_completed' => 0,
-            'created_at' => $time,
-            'updated_at' => $time,
+        $nextPriority = ((int) Task::where('project', $validatedData['project'])->max('priority')) + 1;
+        Task::createTask([
+            ...$validatedData,
+            'priority' => $nextPriority,
         ]);
 
         // Redirect to the home index page after creating a new task
@@ -35,7 +30,6 @@ class TasksController extends Controller
 
     public function update(Request $request, $id)
     {
-        // Find the relevant task instance
         $task = Task::find($id);
 
         if (!$task) {
@@ -43,17 +37,22 @@ class TasksController extends Controller
             abort(404, 'Task not found.');
         }
 
-        // Validate the incoming request data
         $validatedData = $request->validate([
             'project' => 'required|exists:projects,id',
-            'name' => 'required|string',
+            'name' => 'required|string|max:255',
         ]);
 
-        // Update the task properties
-        $task->updateTask([
-            'project' => $request->project,
-            'name' => $request->name,
-        ]);
+        DB::transaction(function () use ($task, $validatedData): void {
+            $oldProject = $task->project;
+            $task->updateTask($validatedData);
+
+            if ((int) $oldProject !== (int) $validatedData['project']) {
+                self::normalizeProjectPriorities($oldProject);
+                $task->priority = ((int) Task::where('project', $validatedData['project'])->max('priority')) + 1;
+                $task->save();
+                self::normalizeProjectPriorities($validatedData['project']);
+            }
+        });
 
         // Redirect or show a message indicating successful update
         return redirect()->route('home.index');
@@ -62,7 +61,6 @@ class TasksController extends Controller
 
     public function delete($id)
     {
-        // Find the relevant task instance
         $task = Task::find($id);
 
         if (!$task) {
@@ -70,8 +68,8 @@ class TasksController extends Controller
             abort(404, 'Task not found.');
         }
 
-        // Soft delete the task
         $task->delete();
+        self::normalizeProjectPriorities($task->project);
 
         // Redirect or show a message indicating successful deletion
         return redirect()->route('home.index');
@@ -90,7 +88,6 @@ class TasksController extends Controller
 
     public function toggleCompletion(Request $request, $id)
     {
-        // Find the relevant task instance
         $task = Task::find($id);
 
         if (!$task) {
@@ -98,7 +95,6 @@ class TasksController extends Controller
             return response()->json(['error' => 'Task not found.'], 404);
         }
 
-        // Toggle the is_completed value
         $task->is_completed = !$task->is_completed;
         $task->save();
 
@@ -109,14 +105,35 @@ class TasksController extends Controller
 
     public function updatePriority(Request $request)
     {
-        $taskOrder = $request->input('taskOrder');
-        foreach ($taskOrder as $index => $taskId) {
-            $task = Task::find($taskId);
-            if ($task) {
-                $task->update(['priority' => $index + 1]);
+        $validated = $request->validate([
+            'taskOrder' => 'required|array|min:1',
+            'taskOrder.*' => 'integer|distinct|exists:tasks,id',
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            $tasks = Task::whereIn('id', $validated['taskOrder'])
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            abort_if($tasks->count() !== count($validated['taskOrder']), 422, 'Invalid task order.');
+
+            foreach ($validated['taskOrder'] as $index => $taskId) {
+                $tasks[$taskId]->update(['priority' => $index + 1]);
             }
-        }
+        });
 
         return response()->json(['success' => true]);
+    }
+
+    private static function normalizeProjectPriorities(int $projectId): void
+    {
+        Task::where('project', $projectId)
+            ->orderBy('priority')
+            ->orderBy('id')
+            ->get()
+            ->each(function (Task $task, int $index): void {
+                $task->update(['priority' => $index + 1]);
+            });
     }
 }
